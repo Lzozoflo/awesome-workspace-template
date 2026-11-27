@@ -1,0 +1,9 @@
+[project]
+name = "exemple-dotfiles"
+version = "0.1.0"
+description = "Add your description here"
+requires-python = ">=3.10"
+dependencies = [
+    "rich>=15.0.0",
+    "textual>=8.2.8",
+]

@@ -1,0 +1,22 @@
+
+## 🛠️ Setup & Usage (`uv`)
+
+This project uses `uv` for dependency and environment management.
+
+* **Initialize a project:**
+  ```bash
+  uv init
+  ```
+* **Manage dependencies:**
+  ```bash
+  uv add <lib_name>
+  uv remove <lib_name>
+  ```
+* **Install project dependencies from `pyproject.toml`:**
+  ```bash
+  uv sync
+  ```
+* **Run a script:**
+  ```bash
+  uv run src/<file.py>
+  ```

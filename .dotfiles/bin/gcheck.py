@@ -1,4 +1,7 @@
+import shutil
 import subprocess
+import sys
+from pathlib import Path
 from rich.markup import escape
 from rich.text import Text
 from textual import events, work
@@ -8,14 +11,14 @@ from textual.widgets import (
     Button, Footer, Header, Input, Label, ListItem, ListView, OptionList, RichLog, Select
 )
 
-from git_utils import ROOT_REPO, check_terminal_size
-
+ROOT_REPO = Path.home() / "Project"
 PREFIXES = [
     (escape("[fix]"), "[fix]"),
     (escape("[feat]"), "[feat]"),
     (escape("[refactor]"), "[refactor]"),
     (escape("[docs]"), "[docs]"),
     (escape("[chore]"), "[chore]"),
+    (escape("[norme]"), "[norme]"),
     (escape("[test]"), "[test]"),
 ]
 
@@ -219,13 +222,13 @@ class GitCheckTUI(App):
             if prefix == Select.NULL:
                 self.notify("Impossible : choisis un préfixe ([fix], [feat], etc.).", severity="error")
                 return
-            if not files:
+            if not files and prefix != "[norme]":
                 self.notify("Sélectionne au moins un fichier.", severity="warning")
                 return
-            if not msg:
+            if not msg and prefix != "[norme]":
                 self.notify("Entre un message de commit.", severity="warning")
                 return
-            full_msg = f"{prefix} {msg}"
+            full_msg = f"{prefix} {msg}".strip()
             self.run_commit(self.current_repo, files, full_msg)
         elif event.button.id == "push_btn":
             self.run_push(self.current_repo)
@@ -233,13 +236,19 @@ class GitCheckTUI(App):
     @work(exclusive=True, thread=True)
     def run_commit(self, repo: str, files: list[str], msg: str) -> None:
         target = str(ROOT_REPO / repo)
-        subprocess.run(["git", "-C", target, "add", "--", *files], check=False)
-        res = subprocess.run(["git", "-C", target, "commit", "-m", msg], capture_output=True, text=True)
+        cmd = ["git", "-C", target, "commit", "-m", msg]
+        if files:
+            subprocess.run(["git", "-C", target, "add", "--", *files], check=False)
+        else:
+            cmd.append("--allow-empty")
+
+        res = subprocess.run(cmd, capture_output=True, text=True)
         if res.returncode == 0:
             self.call_from_thread(self.notify, f"✓ Commit créé : {msg}", severity="information")
             self.call_from_thread(self.clear_msg_and_refresh)
         else:
             self.call_from_thread(self.notify, f"✗ Erreur commit : {res.stderr.strip()}", severity="error")
+
     
     def clear_msg_and_refresh(self) -> None:
         self.query_one("#prefix", Select).value = Select.NULL
@@ -256,6 +265,19 @@ class GitCheckTUI(App):
             self.call_from_thread(self.action_refresh)
         else:
             self.call_from_thread(self.notify, f"✗ Erreur push : {res.stderr.strip()}", severity="error")
+
+MIN_COLS = 80
+MIN_LINES = 24
+
+def check_terminal_size() -> None:
+    size = shutil.get_terminal_size()
+    if size.columns < MIN_COLS or size.lines < MIN_LINES:
+        print(
+            f"Erreur : terminal trop petit ({size.columns}x{size.lines}).\n"
+            f"Taille minimale requise : {MIN_COLS}x{MIN_LINES}.",
+            file=sys.stderr,
+        )
+        sys.exit(1)
 
 
 if __name__ == "__main__":

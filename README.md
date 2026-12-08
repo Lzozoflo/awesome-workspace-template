@@ -1,64 +1,148 @@
-# Workspace Template (Git Submodules + Textual TUI + uv)
+<div align="center">
 
-Base réutilisable pour centraliser vos projets via des sous-modules Git clonés à la demande, pilotés par deux interfaces terminal (TUI) Python propulsées par `uv` et `Textual`.
+# 🗂️ Workspace Dotfiles
 
-## Structure du dépôt
+**Un workspace propre, basé sur des sous-modules Git clonés _à la demande_,**
+**piloté par 3 interfaces terminal (TUI) en Python.**
+
+![Python](https://img.shields.io/badge/Python-3.13-3776AB?logo=python&logoColor=white)
+![uv](https://img.shields.io/badge/uv-ready-DE5FE9?logo=astral&logoColor=white)
+![Textual](https://img.shields.io/badge/TUI-Textual-0EA5E9)
+![Shell](https://img.shields.io/badge/shell-zsh%20%7C%20bash-4EAA25?logo=gnubash&logoColor=white)
+![Git](https://img.shields.io/badge/Git-submodules-F05032?logo=git&logoColor=white)
+
+</div>
+
+---
+
+## ✨ Pourquoi ce repo ?
+
+Centraliser tous ses projets dans un seul dépôt parent, **sans tout cloner** :
+chaque projet est un sous-module que l'on installe ou retire en deux clics.
+Plus de `git submodule update --init` à taper de mémoire, tout se pilote depuis le terminal avec des interfaces interactives.
+
+| 🎯 Besoin | 🛠️ Alias | 📄 Script |
+| :--- | :---: | :--- |
+| Gérer les sous-modules (installer, décloner, switch de branche, ajouter, supprimer) | `gsubmodule` | `bin/gsubmodule.py` |
+| Voir ce qui a changé, indexer, commiter avec préfixe, pousser | `gcheck` | `bin/gcheck.py` |
+| Ouvrir un ou tous les sous-modules installés dans VS Code | `gcode` | `bin/gcode.py` |
+
+---
+
+## 🚀 Installation
+
+```bash
+# 1. Cloner le dépôt (ou « Use this template » sur GitHub)
+git clone <url-de-ton-repo> ~/Project
+cd ~/Project
+
+# 2. Lancer l'initialisation
+chmod +x setup.sh && ./setup.sh
+
+# 3. Recharger le shell
+source ~/.zshrc   # ou ~/.bashrc
+```
+
+Le script `setup.sh` s'occupe de tout, **sans `sudo`** (tout reste dans le `$HOME`) :
+
+- ✅ installe (ou met à jour) [`uv`](https://docs.astral.sh/uv/)
+- ✅ installe [`oh-my-zsh`](https://ohmyz.sh/) s'il est absent
+- ✅ configure Git (`submodule.recurse false`, `pull.rebase false`, branche `main` par défaut…)
+- ✅ crée le lien symbolique `~/.workspace.sh` → `.dotfiles/alias/.workspace.sh`
+- ✅ ajoute automatiquement le `source` dans ton `~/.zshrc` ou `~/.bashrc`
+
+> [!NOTE]
+> Les TUI lisent le `.gitmodules` du dossier `~/Project` (constante `ROOT_REPO` dans `bin/utils.py`).
+> Si tu clones ailleurs, adapte cette valeur.
+
+---
+
+## 🧰 Les 3 commandes
+
+### 📦 `gsubmodule` : gestion des sous-modules
+
+Une vue en trois colonnes : **Installés ⇄ Branches ⇄ Non installés**.
+
+- `<` installe le sous-module sélectionné (`init` + clone)
+- `>` le déclone (`deinit`) pour libérer de la place
+- **Switch** change de branche, **Supprimer** retire complètement le sous-module
+- La barre du bas permet d'**ajouter** un dépôt (URL + emplacement), même s'il est vide côté remote
+
+| Touche | Action |
+| :---: | :--- |
+| `r` | Rafraîchir |
+| `q` | Quitter |
+
+### ✅ `gcheck` : status, commit & push multi-dépôts
+
+- Liste les sous-modules **modifiés** ou **en avance sur `origin`**
+- Sélection des fichiers à indexer avec un **aperçu** à droite
+- Commit avec préfixe normalisé : `[fix]` `[feat]` `[refactor]` `[docs]` `[chore]` `[norme]` `[test]`
+- Push directement depuis l'interface
+
+| Touche | Action |
+| :---: | :--- |
+| `a` | Tout sélectionner / désélectionner |
+| `r` | Rafraîchir |
+| `q` | Quitter |
+
+### 🧑‍💻 `gcode` : lanceur VS Code
+
+Un arbre de tous les sous-modules installés, pour ouvrir le bon projet sans chercher.
+
+| Touche | Action |
+| :---: | :--- |
+| `o` | Ouvrir le sous-module dans VS Code |
+| `a` | Tout ouvrir |
+| `r` | Rafraîchir |
+| `q` | Quitter |
+
+> [!TIP]
+> Les TUI demandent un terminal d'au moins **80×24**. En dessous, elles s'arrêtent avec un message d'erreur clair.
+
+---
+
+## 🗺️ Structure du dépôt
 
 ```text
 .
-├── setup.sh                      # Script d'initialisation (uv, git, symlink, shell)
-├── .gitmodules                   # Déclaration de vos sous-modules Git
+├── setup.sh                  # Initialisation : uv, oh-my-zsh, Git, symlink, shell
+├── .gitmodules               # Tes sous-modules
+├── .gitignore
 ├── README.md
-└── Exemple-dotfiles/
-    ├── pyproject.toml            # Dépendances Python gérées par uv (textual, rich)
+└── .dotfiles/
+    ├── pyproject.toml        # Dépendances (rich, textual) gérées par uv
+    ├── .python-version       # Python 3.13
     ├── alias/
-    │   └── workspace.sh          # Export WORKSPACE_ROOT et alias (ur, gcheck, gsub)
-    └── bin/
-        ├── git_utils.py          # Utilitaires Git et détection dynamique du root
-        ├── check_git_tui.py      # TUI de commit/push multi-dépôts
-        └── git_submodule.py      # TUI de gestion des sous-modules
+    │   ├── .workspace.sh     # Point d'entrée : exports + alias gcode / gcheck / gsubmodule
+    │   ├── zsh/              # Alias chargés automatiquement (Git, C, Python, React, 42…)
+    │   └── .Markdown/        # Antisèches (conditions zsh…)
+    ├── bin/
+    │   ├── utils.py          # Helpers partagés (sous-modules, branches, taille du terminal)
+    │   ├── gsubmodule.py     # TUI sous-modules
+    │   ├── gcheck.py         # TUI commit / push
+    │   └── gcode.py          # TUI lanceur VS Code
+    ├── snippets/             # Snippets VS Code (liés vers ~/.config/Code/User/snippets)
+    └── Blueprint.mb/         # Conventions de nommage et blueprint de projet
 ```
 
-## Fonctionnalités
+---
 
-* **Clonage à la demande** : désactive `submodule.recurse` globalement pour ne télécharger que les dépôts utiles.
-* **Symlink automatique** : `setup.sh` lie `workspace.sh` vers `~/.workspace.sh` et l'ajoute automatiquement à votre `~/.zshrc` ou `~/.bashrc`.
-* **`gsub`** : TUI pour installer (`init`), décloner (`deinit`), supprimer, changer de branche ou ajouter un sous-module (gère les dépôts distants vides).
-* **`gcheck`** : TUI pour lister les sous-modules modifiés ou en avance sur `origin`, sélectionner les fichiers à indexer, commiter avec préfixe normalisé (`[feat]`, `[fix]`, `[refactor]`, `[docs]`, `[chore]`, `[test]`) et pousser.
+## 🎨 Personnalisation
 
-## Démarrage rapide
+- **Préfixes de commit** : modifie la liste `PREFIXES` dans `.dotfiles/bin/gcheck.py`
+- **Dossier des projets** : change `ROOT_REPO` dans `.dotfiles/bin/utils.py`
+- **Nouveaux alias** : ajoute un fichier `.zsh` dans `.dotfiles/alias/zsh/`, il sera sourcé automatiquement
+- **Thème zsh** : variable `ZSH_THEME` dans `.dotfiles/alias/zsh_theme.sh`
 
-1. **Créer votre dépôt** : cliquez sur **Use this template** sur GitHub, puis clonez votre dépôt en local.
-2. **Configurer `setup.sh`** : vérifiez ou adaptez les variables en haut du fichier :
-   ```bash
-   REPOSITORY_DOTFILES_PATH="Exemple-dotfiles"
-   ALIAS_PATH="$REPOSITORY_DOTFILES_PATH/alias/workspace.sh"
-   LINK_PATH="$HOME/.workspace.sh"
-   ```
-3. **Lancer l'initialisation** :
-   ```bash
-   chmod +x setup.sh && ./setup.sh
-   source ~/.zshrc  # ou ~/.bashrc
-   ```
+---
 
-## Commandes disponibles
+## 🧱 Stack
 
-| Alias / Commande | Action |
-| :--- | :--- |
-| `gsub` | Ouvre la TUI de gestion des sous-modules |
-| `gcheck` | Ouvre la TUI de statut, commit et push |
-| `ur <fichier.py>` | Raccourci pour `uv run <fichier.py>` |
+[Python](https://www.python.org/) · [uv](https://docs.astral.sh/uv/) · [Textual](https://textual.textualize.io/) · [Rich](https://rich.readthedocs.io/) · zsh / bash · Git submodules
 
-## Mémo `uv`
+<div align="center">
 
-| Commande | Action |
-| :--- | :--- |
-| `uv init` | Crée un `pyproject.toml` dans le projet courant |
-| `uv add <pkg>` / `uv remove <pkg>` | Ajoute ou supprime une dépendance |
-| `uv sync` | Installe toutes les dépendances depuis `pyproject.toml` |
-| `uv run <script.py>` | Exécute un script dans son environnement isolé |
+Fait avec ☕ et beaucoup trop de restart complet d'environnement.
 
-## Personnalisation
-
-* **Préfixes de commit** : modifiez la liste `PREFIXES` dans `Exemple-dotfiles/bin/check_git_tui.py`.
-* **Dotfiles privés** : remplacez `Exemple-dotfiles` par votre propre sous-module dans `.gitmodules` et mettez à jour `REPOSITORY_DOTFILES_PATH` dans `setup.sh`.
+</div>

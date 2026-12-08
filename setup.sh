@@ -3,8 +3,8 @@
 
 # ==========================================
 # CONFIGURATION UTILISATEUR
-REPOSITORY_DOTFILES_PATH="Exemple-dotfiles"
-ALIAS_PATH="$REPOSITORY_DOTFILES_PATH/alias/workspace.sh"
+DOTFILES_DIR=".dotfiles"
+ALIAS_PATH="$DOTFILES_DIR/alias/.workspace.sh"
 LINK_PATH="$HOME/.workspace.sh"
 # ==========================================
 
@@ -13,7 +13,6 @@ JAUNE=$'\e[33m'
 ROUGE=$'\e[31m'
 RESET=$'\e[0m'
 
-# 1. Vérification, installation ou mise à jour de uv
 echo -e "${JAUNE}-> Vérification de uv...${RESET}"
 if ! command -v uv >/dev/null 2>&1; then
     echo -e "${JAUNE}uv n'est pas installé. Installation en cours...${RESET}"
@@ -24,26 +23,35 @@ else
     uv self update 2>/dev/null || echo -e "${JAUNE}Note : Mise à jour automatique ignorée (déjà à jour ou géré par paquet).${RESET}"
 fi
 
-
-
-# 2. Configuration Git globale
-if [ "$(git config --global submodule.recurse)" != "false" ]; then
-    echo -e "\n${JAUNE}-> Configuration Git : Désactivation de la récursion...${RESET}"
-    git config --global submodule.recurse false
+echo -e "\n${JAUNE}-> Vérification de oh-my-zsh...${RESET}"
+if [ -f "$HOME/.oh-my-zsh/oh-my-zsh.sh" ]; then
+    echo -e "${VERT}oh-my-zsh est déjà installé.${RESET}"
+else
+    echo -e "${JAUNE}oh-my-zsh n'est pas installé. Installation en cours...${RESET}"
+    if KEEP_ZSHRC=yes RUNZSH=no CHSH=no \
+        sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended; then
+        echo -e "${VERT}oh-my-zsh installé.${RESET}"
+    else
+        echo -e "${ROUGE}Échec de l'installation de oh-my-zsh.${RESET}"
+    fi
 fi
 
-# 3. Initialisation du sous-module, lien symbolique et source auto
+echo -e "\n${JAUNE}-> Configuration Git...${RESET}"
+git config --global user.email "florent.cretin@hotmail.fr"
+git config --global user.name  "Lzozoflo"
+git config --global pull.rebase false
+git config --global submodule.recurse false
+git config --global init.defaultBranch main
+
+
 if [ -n "${ALIAS_PATH:-}" ]; then
-    echo -e "\n${JAUNE}-> Configuration des alias détectée : $ALIAS_PATH${RESET}"
-    SUBMODULE_DIR=$(echo "$ALIAS_PATH" | cut -d'/' -f1)
 
-    if [ -f ".gitmodules" ] && git config --file .gitmodules --get-regexp path | awk '{ print $2 }' | grep -qx "$SUBMODULE_DIR"; then
-        echo -e "${JAUNE}Initialisation du sous-module '$SUBMODULE_DIR' uniquement...${RESET}"
-        git submodule update --init "$SUBMODULE_DIR"
-    fi
 
+    rm $HOME/.config/Code/User/snippets -r
+    ln -sf $DOTFILES_PATH/.snippets $HOME/.config/Code/User/snippets
     FULL_ALIAS_PATH="$(pwd)/$ALIAS_PATH"
     if [ -f "$FULL_ALIAS_PATH" ]; then
+
         ln -sfn "$FULL_ALIAS_PATH" "$LINK_PATH"
         echo -e "${VERT}-> Lien symbolique créé : $LINK_PATH -> $FULL_ALIAS_PATH${RESET}"
 
@@ -63,4 +71,6 @@ if [ -n "${ALIAS_PATH:-}" ]; then
     fi
 fi
 
+# source $LINK_PATH
 echo -e "\n${VERT}Initialisation terminée !${RESET}"
+echo -e "\n${JAUNE}Do: source $LINK_PATH !${RESET}"

@@ -1,11 +1,10 @@
-import os
 import shutil
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-ROOT_REPO = Path(os.environ.get("WORKSPACE_ROOT", Path(__file__).resolve().parents[2]))
+ROOT_REPO = Path.home() / "Project"
 MIN_COLS = 80
 MIN_LINES = 24
 

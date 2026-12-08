@@ -4,7 +4,7 @@ from textual.app import App, ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, Footer, Header, Input, Label, OptionList
 
-from git_utils import (
+from utils import (
     ROOT_REPO,
     check_terminal_size,
     get_branches,
@@ -198,10 +198,24 @@ class SubmoduleTUI(App):
         if not ls.stdout.strip():
             self.call_from_thread(self.notify, "Dépôt vide : création du commit initial...")
             with tempfile.TemporaryDirectory() as tmp:
-                subprocess.run(["git", "clone", url, tmp], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-                subprocess.run(["git", "-C", tmp, "commit", "--allow-empty", "-m", "Initial commit"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-                subprocess.run(["git", "-C", tmp, "branch", "-M", "main"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
-                subprocess.run(["git", "-C", tmp, "push", "-u", "origin", "main"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+                subprocess.run(
+                    ["git", "clone", url, tmp],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                )
+                subprocess.run(
+                    ["git", "-C", tmp, "commit", "--allow-empty", "-m", "Initial commit"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                )
+                subprocess.run(
+                    ["git", "-C", tmp, "push", "-u", "origin", "main"],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    check=False,
+                )
 
         res = subprocess.run(
             ["git", "-C", str(ROOT_REPO), "submodule", "add", url, path],

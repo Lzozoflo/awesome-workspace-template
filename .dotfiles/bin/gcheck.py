@@ -11,7 +11,9 @@ from textual.widgets import (
     Button, Footer, Header, Input, Label, ListItem, ListView, OptionList, RichLog, Select
 )
 
-ROOT_REPO = Path.home() / "Project"
+from utils import ROOT_REPO
+
+
 PREFIXES = [
     (escape("[fix]"), "[fix]"),
     (escape("[feat]"), "[feat]"),
